@@ -147,10 +147,12 @@ EOF
 		run_sql -c "$PG_NET_GRANT_QUERY"
 	fi
 
-	# Patching pg_cron ownership as it resets during upgrade
-	HAS_PG_CRON_OWNED_BY_POSTGRES=$(run_sql -A -t -c "select count(*) > 0 from pg_extension where extname = 'pg_cron' and extowner::regrole::text = 'postgres';")
+	# Recreating pg_cron to reconcile its version and ownership, both of which
+	# reset during upgrade. Done for any install that has pg_cron, not just
+	# postgres-owned ones, so supabase_admin-owned installs are reconciled too.
+	HAS_PG_CRON=$(run_sql -A -t -c "select count(*) > 0 from pg_extension where extname = 'pg_cron';")
 
-	if [ "$HAS_PG_CRON_OWNED_BY_POSTGRES" = "t" ]; then
+	if [ "$HAS_PG_CRON" = "t" ]; then
 		RECREATE_PG_CRON_QUERY=$(
 			cat <<EOF
         begin;
